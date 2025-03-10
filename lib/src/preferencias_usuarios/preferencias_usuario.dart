@@ -26,7 +26,6 @@ class PreferenciasUsuario {
   final String _keyBotToken = 'botToken';
   final String _keyChatName = 'chatName';
   final String _keyToken = "token";
-  static const String _subscriptionKey = 'subscription';
 
   // Estado de conexión
   bool get isConnected => _prefs?.getBool(_keyIsConnected) ?? false;

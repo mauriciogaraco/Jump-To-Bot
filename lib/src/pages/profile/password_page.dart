@@ -1,18 +1,11 @@
-import 'dart:ffi';
-
-import 'package:dissau_automatic/providers/subscription_model.dart';
 import 'package:dissau_automatic/src/bloc/login_bloc.dart';
 import 'package:dissau_automatic/src/bloc/provider.dart';
-import 'package:dissau_automatic/src/pages/profile/payment_page.dart';
+
 import 'package:dissau_automatic/src/preferencias_usuarios/preferencias_usuario.dart';
-import 'package:dissau_automatic/src/utils/utils.dart';
-import 'package:dissau_automatic/src/widgets/form_fields.dart';
-import 'package:dissau_automatic/src/widgets/subscription._widget.dart';
+
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
-import 'package:intl/intl.dart';
+
 import '../../../providers/user_provider.dart';
 
 class PasswordPage extends StatefulWidget {
@@ -25,15 +18,22 @@ class PasswordPage extends StatefulWidget {
 class _PasswordPageState extends State<PasswordPage> {
   bool isLoading = false;
   bool viewPassword = false;
+  bool viewPassword2 = false;
   final userProvider = new UserProvider();
   final _pref = new PreferenciasUsuario();
   final subscription = PreferenciasUsuario().subscription;
   final usuario = PreferenciasUsuario().user;
-  final UserProvider _userProvider = UserProvider();
+
   bool cancelling = false; // Variable para manejar el estado de cancelación
   _viewPassword() {
     setState(() {
       viewPassword = !viewPassword;
+    });
+  }
+
+  _viewPassword2() {
+    setState(() {
+      viewPassword2 = !viewPassword2;
     });
   }
 
@@ -82,12 +82,13 @@ class _PasswordPageState extends State<PasswordPage> {
     );
   }
 
-  _login(LoginBloc bloc, BuildContext context) async {
+  _onPassword(LoginBloc bloc, BuildContext context) async {
     setState(() {
       isLoading = true;
     });
 
-    Map info = await userProvider.loginUser(bloc.email, bloc.password);
+    Map info =
+        await userProvider.changePassword(bloc.passwordChange, _pref.user?.id);
 
     setState(() {
       isLoading = false;
@@ -95,7 +96,7 @@ class _PasswordPageState extends State<PasswordPage> {
 
     if (info['ok']) {
       Fluttertoast.showToast(
-        msg: "Changes done",
+        msg: "Cambios realizados correctamente",
         toastLength: Toast.LENGTH_LONG,
         gravity: ToastGravity.TOP,
         timeInSecForIosWeb: 1,
@@ -103,6 +104,7 @@ class _PasswordPageState extends State<PasswordPage> {
         textColor: Colors.white,
         fontSize: 16.0,
       );
+      Navigator.pop(context);
     } else {
       Fluttertoast.showToast(
         msg: info["message"],
@@ -139,7 +141,7 @@ class _PasswordPageState extends State<PasswordPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
-                  'Change your password',
+                  'Cambiar su contraseña',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 24,
@@ -149,11 +151,11 @@ class _PasswordPageState extends State<PasswordPage> {
                   textAlign: TextAlign.center,
                 ),
                 SizedBox(height: 16),
-                _passwordField(
-                    bloc, bloc.passwordChangeStream, bloc.changePasswordChange),
+                _passwordField(bloc, bloc.passwordChangeStream,
+                    bloc.changePasswordChange, "Nueva contraseña"),
                 SizedBox(height: 16),
                 _passwordField(bloc, bloc.passwordConfirmStream,
-                    bloc.changePasswordConfirm),
+                    bloc.changePasswordConfirm, "Confirmar contraseña"),
                 _Btn(bloc),
                 SizedBox(height: 16),
               ],
@@ -183,12 +185,12 @@ class _PasswordPageState extends State<PasswordPage> {
                   color: Color(0xFF1D88E6)),
               child: TextButton(
                 onPressed: snapshot.hasData || !isLoading
-                    ? () => _login(bloc, context)
+                    ? () => _onPassword(bloc, context)
                     : null, // El botón estará deshabilitado si no hay datos,
 
                 child: Text(
-                  isLoading ? 'Loading...' : 'Submit',
-                  style: TextStyle(
+                  isLoading ? 'Cambiando...' : 'Cambiar',
+                  style: const TextStyle(
                       color: Colors.white,
                       fontFamily: 'Poppins',
                       fontSize: 18.0,
@@ -198,7 +200,7 @@ class _PasswordPageState extends State<PasswordPage> {
         });
   }
 
-  Widget _passwordField(LoginBloc bloc, stream, change) {
+  Widget _passwordField(LoginBloc bloc, stream, change, hint) {
     return StreamBuilder(
         stream: stream,
         builder: (BuildContext context, AsyncSnapshot snapshot) {
@@ -208,7 +210,7 @@ class _PasswordPageState extends State<PasswordPage> {
             style: const TextStyle(
                 color: Colors.white, fontFamily: 'Poppins', fontSize: 14),
             decoration: InputDecoration(
-              hintText: "password",
+              hintText: hint,
               hintStyle: TextStyle(color: Colors.white54),
               prefixIcon: Icon(Icons.lock_clock_outlined, color: Colors.white),
               suffixIcon: IconButton(
@@ -225,7 +227,7 @@ class _PasswordPageState extends State<PasswordPage> {
               errorText: snapshot.hasError ? snapshot.error.toString() : null,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide(
+                borderSide: const BorderSide(
                     color: Color(0xFF1D88E6), width: 0.5), // Color del contorno
               ),
               focusedBorder: OutlineInputBorder(

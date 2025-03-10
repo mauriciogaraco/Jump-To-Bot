@@ -1,8 +1,6 @@
-import 'dart:ffi';
-
 import 'package:dissau_automatic/providers/subscription_model.dart';
-import 'package:dissau_automatic/src/pages/profile/payment_page.dart';
 import 'package:dissau_automatic/src/preferencias_usuarios/preferencias_usuario.dart';
+import 'package:dissau_automatic/src/utils/utils.dart';
 import 'package:dissau_automatic/src/widgets/subscription._widget.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -19,11 +17,91 @@ class SubscriptionPage extends StatefulWidget {
 }
 
 class _SubscriptionPageState extends State<SubscriptionPage> {
-  final _pref = new PreferenciasUsuario();
-  final subscription = PreferenciasUsuario().subscription;
+  final _pref = PreferenciasUsuario();
+  SubscriptionModel? _subscription;
   final usuario = PreferenciasUsuario().user;
   final UserProvider _userProvider = UserProvider();
-  bool cancelling = false; // Variable para manejar el estado de cancelación
+  bool cancelling = false;
+  bool _isCheckingSubscription = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Se carga la suscripción guardada (si existe)
+    _subscription = _pref.subscription;
+    // Si no existe, se consulta al servidor
+    if (_subscription == null) {
+      _checkSubscription();
+    }
+  }
+
+  Future<void> _checkSubscription() async {
+    setState(() {
+      _isCheckingSubscription = true;
+    });
+    // Se arma la URL con el id del usuario
+    final url = Uri.parse('${URl_Server}subscription/byUser/${usuario!.id}');
+    try {
+      final response = await http.get(url);
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['subscription'] != null) {
+          // Se guarda la suscripción en shared preferences
+          await _pref.saveSubscription(data['subscription']);
+          setState(() {
+            _subscription = _pref.subscription;
+          });
+        } else {
+          Fluttertoast.showToast(
+            msg: 'Error: Datos de suscripción no válidos',
+            toastLength: Toast.LENGTH_LONG,
+            gravity: ToastGravity.BOTTOM,
+            backgroundColor: Colors.red,
+            textColor: Colors.white,
+          );
+        }
+      } else if (response.statusCode == 404) {
+        final data = json.decode(response.body);
+        if (data['error'] == 'No se encontró la subscripción') {
+          Fluttertoast.showToast(
+            msg: 'El usuario no tiene suscripción activa',
+            toastLength: Toast.LENGTH_LONG,
+            gravity: ToastGravity.BOTTOM,
+            backgroundColor: Colors.orange,
+            textColor: Colors.white,
+          );
+        } else {
+          Fluttertoast.showToast(
+            msg: data['error'] ?? 'Error desconocido',
+            toastLength: Toast.LENGTH_LONG,
+            gravity: ToastGravity.BOTTOM,
+            backgroundColor: Colors.red,
+            textColor: Colors.white,
+          );
+        }
+      } else {
+        Fluttertoast.showToast(
+          msg: 'Error: ${response.statusCode}',
+          toastLength: Toast.LENGTH_LONG,
+          gravity: ToastGravity.BOTTOM,
+          backgroundColor: Colors.red,
+          textColor: Colors.white,
+        );
+      }
+    } catch (e) {
+      Fluttertoast.showToast(
+        msg: 'Error al obtener la suscripción: $e',
+        toastLength: Toast.LENGTH_LONG,
+        gravity: ToastGravity.BOTTOM,
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+    }
+    setState(() {
+      _isCheckingSubscription = false;
+    });
+  }
 
   void cancelSubscription(BuildContext context, int userId) {
     showDialog(
@@ -32,10 +110,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       builder: (BuildContext context) {
         return StatefulBuilder(builder: (context, setState) {
           return AlertDialog(
-            title: const Text('Cancel Subscription'),
-            content: const Text(
-              'Are you sure you want to cancel your active subscription?',
-            ),
+            title: const Text('Cancelar Subscripción'),
+            content:
+                const Text('Está seguro que desea cancelar su suscripción?'),
             actions: [
               TextButton(
                 onPressed: () async {
@@ -62,6 +139,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                             response['subscription']);
                         await _pref
                             .updateSubscriptionInStorage(newSubscription);
+                        setState(() {
+                          _subscription = _pref.subscription;
+                        });
                       } catch (error) {
                         print(error);
                         print("fail subs update");
@@ -72,7 +152,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                   }
                 },
                 child: cancelling
-                    ? const CircularProgressIndicator() // Mostrar carga
+                    ? const CircularProgressIndicator()
                     : const Text('Yes'),
               ),
               TextButton(
@@ -105,7 +185,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   }
 
   Future<List<Map<String, dynamic>>> fetchPlans() async {
-    final url = Uri.parse('https://jumb2bot-backend.onrender.com/plans/all');
+    final url = Uri.parse('${URl_Server}plans/all');
     try {
       final response = await http.get(url);
 
@@ -128,6 +208,17 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     }
   }
 
+  void _loadSubscription() {
+    setState(() {
+      _subscription = _pref.subscription;
+    });
+  }
+
+  // Función que se pasará al widget hijo para actualizar el estado del padre
+  void _onSubscriptionUpdated() {
+    _loadSubscription();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -138,8 +229,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
             radius: 0.6,
             stops: [0.3, 1.0],
             colors: [
-              Color(0xFF372781), // Color principal
-              Color(0xFF25253A), // Color de fondo
+              Color(0xFF372781),
+              Color(0xFF25253A),
             ],
           ),
         ),
@@ -160,7 +251,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 ),
                 const SizedBox(height: 20),
                 const Text(
-                  'Your Subscription Details',
+                  'Detalles de la Suscripción',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 24,
@@ -170,13 +261,22 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 10),
-                if (subscription?.plan == null)
-                  Image.asset(
-                    'assets/images/Bedge.png',
-                    height: MediaQuery.of(context).size.height * 0.21,
-                    width: MediaQuery.of(context).size.width * 2.0,
-                  ),
-                if (subscription?.plan != null)
+                // Si no hay suscripción, se muestra un spinner mientras se consulta el endpoint;
+                // una vez finalizada la consulta se muestra la imagen.
+                if (_subscription?.plan == null)
+                  _isCheckingSubscription
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                          ),
+                        )
+                      : Image.asset(
+                          'assets/images/Bedge.png',
+                          height: MediaQuery.of(context).size.height * 0.21,
+                          width: MediaQuery.of(context).size.width * 2.0,
+                        ),
+                // Si se encontró la suscripción, se muestra el widget con sus detalles.
+                if (_subscription?.plan != null)
                   Container(
                     margin: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
@@ -190,24 +290,28 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                       children: [
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [Spacer(), SubscriptionWidget()],
+                          children: [
+                            const Spacer(),
+                            SubscriptionWidget(
+                                onSubscriptionUpdated: _onSubscriptionUpdated),
+                          ],
                         ),
                         Text(
-                          'Plan: ${subscription?.plan}',
+                          'Plan: ${_subscription?.plan}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 18,
                           ),
                         ),
                         Text(
-                          'Status: ${subscription?.status}',
+                          'estado: ${_subscription?.status}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 18,
                           ),
                         ),
                         Text(
-                          'Expires on: ${subscription != null && subscription?.endDate != null ? DateFormat('dd/MM/yyyy').format(subscription!.endDate) : 'Unknown'}',
+                          'Vence en: ${_subscription != null && _subscription?.endDate != null ? DateFormat('dd/MM/yyyy').format(_subscription!.endDate) : 'Unknown'}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 18,
@@ -226,12 +330,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                               ),
                             ),
                             onPressed: cancelling
-                                ? null // Deshabilitar si estamos en proceso de cancelación
+                                ? null
                                 : () {
                                     cancelSubscription(context, usuario!.id);
                                   },
                             child: const Text(
-                              'Cancel suscription',
+                              'Cancelar suscripción',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 15,
@@ -246,7 +350,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                   ),
                 const SizedBox(height: 30),
                 const Text(
-                  'Upgrade or Renew Your Plan',
+                  'Actualizar o Renovar plan',
                   style: TextStyle(
                     color: Color.fromARGB(255, 197, 197, 221),
                     fontSize: 16,
@@ -266,7 +370,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                       } else if (snapshot.hasError) {
                         return Center(
                           child: Text(
-                            'Failed to load plans: ${snapshot.error}',
+                            'Error al cargar planes: ${snapshot.error}',
                             style: const TextStyle(color: Colors.red),
                           ),
                         );
@@ -313,14 +417,20 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                                           ),
                                         ),
                                         const SizedBox(height: 4),
-                                        Text(
-                                          plan['description'],
-                                          style: const TextStyle(
-                                            color: Color.fromARGB(
-                                                255, 197, 197, 221),
-                                            fontSize: 14,
+                                        Container(
+                                          width: MediaQuery.of(context)
+                                                  .size
+                                                  .width *
+                                              0.6,
+                                          child: Text(
+                                            plan['description'],
+                                            style: const TextStyle(
+                                              color: Color.fromARGB(
+                                                  255, 197, 197, 221),
+                                              fontSize: 14,
+                                            ),
                                           ),
-                                        ),
+                                        )
                                       ],
                                     ),
                                     Row(
@@ -349,7 +459,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                         );
                       } else {
                         return const Center(
-                          child: Text('No plans available'),
+                          child: Text('No hay planes disponibles'),
                         );
                       }
                     },

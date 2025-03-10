@@ -1,13 +1,12 @@
 import 'dart:io';
 import 'dart:ui';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dissau_automatic/providers/subscription_model.dart';
 import 'package:dissau_automatic/src/bloc/login_bloc.dart';
 import 'package:dissau_automatic/src/bloc/provider.dart';
 import 'package:dissau_automatic/src/preferencias_usuarios/preferencias_usuario.dart';
+import 'package:dissau_automatic/src/utils/utils.dart';
 import 'package:dissau_automatic/src/widgets/animations/radar_effect.dart';
-import 'package:dissau_automatic/src/widgets/app_bart.dart';
-import 'package:dissau_automatic/src/widgets/baner.dart';
-
 import 'package:dissau_automatic/src/widgets/btn.dart';
 import 'package:dissau_automatic/src/widgets/form_fields.dart';
 import 'package:flutter/material.dart';
@@ -300,83 +299,64 @@ class _SmsPageState extends State<HomePage> {
   }
 
 // Función para verificar la suscripción
-  Future<bool> verificarSuscripcion() async {
-    final url =
-        'https://jumb2bot-backend.onrender.com/subscription/byUser/${usuario!.id.toString()}';
+  Future<bool> verificarSuscripcion(int userId) async {
+    final deviceInfo = DeviceInfoPlugin();
+    AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
+    final deviceId = androidInfo.id;
+
+    final url = Uri.parse(
+        '${URl_Server}subscription/verify'); // Cambia la URL según sea necesario
+
     try {
-      final response = await http.get(Uri.parse(url));
+      // Realizamos la solicitud POST con el userId y deviceId en el body
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'userId': userId, 'deviceId': deviceId}),
+      );
       if (response.statusCode == 200) {
+        // Parseamos la respuesta del servidor
         final data = jsonDecode(response.body);
+
         final subscription = data['subscription'];
-        final newSubscription = SubscriptionModel.fromJson(subscription);
-        await _pref.updateSubscriptionInStorage(newSubscription);
+        if (subscription != null) {
+          final newSubscription = SubscriptionModel.fromJson(subscription);
 
-        final status = subscription['status'];
-        final endDate = DateTime.parse(subscription['endDate']);
-
-        if (status == 'active' || status == 'cancel_at_period_end') {
-          if (endDate.isBefore(DateTime.now())) {
-            Fluttertoast.showToast(
-              msg: "La suscripción ha vencido. Por favor, adquiera una nueva.",
-              toastLength: Toast.LENGTH_LONG,
-              gravity: ToastGravity.TOP,
-              timeInSecForIosWeb: 1,
-              backgroundColor: Colors.red,
-              textColor: Colors.white,
-              fontSize: 16.0,
-            );
-            return false;
-          } else {
-            return true; // Suscripción válida
-          }
-        } else {
-          Fluttertoast.showToast(
-            msg: "Por favor, verifique que su plan esté completo.",
-            toastLength: Toast.LENGTH_LONG,
-            gravity: ToastGravity.TOP,
-            timeInSecForIosWeb: 1,
-            backgroundColor: Colors.red,
-            textColor: Colors.white,
-            fontSize: 16.0,
-          );
-          return false;
+          // Actualizamos la suscripción en el almacenamiento local
+          await _pref.updateSubscriptionInStorage(newSubscription);
         }
-      } else if (response.statusCode == 404) {
-        await _pref.removeSubscriptionFromStorage();
 
-        // Verificar periodo de prueba
-        final userCreatedAt = DateTime.parse(usuario!.createdAt);
-        final diferenciaDias = DateTime.now().difference(userCreatedAt).inDays;
-        if (diferenciaDias >= 3) {
-          Fluttertoast.showToast(
-            msg:
-                "El tiempo de prueba ha culminado. Por favor, adquiera un plan.",
-            toastLength: Toast.LENGTH_LONG,
-            gravity: ToastGravity.TOP,
-            timeInSecForIosWeb: 1,
-            backgroundColor: Colors.red,
-            textColor: Colors.white,
-            fontSize: 16.0,
-          );
-          return false;
-        } else {
-          Fluttertoast.showToast(
-            msg: "Conectado con el tiempo de prueba",
-            toastLength: Toast.LENGTH_LONG,
-            gravity: ToastGravity.TOP,
-            timeInSecForIosWeb: 1,
-            backgroundColor: Colors.amber,
-            textColor: Colors.white,
-            fontSize: 16.0,
-          );
-          return true; // En periodo de prueba
-        }
+        // Mostramos un Toast verde y retornamos true
+        Fluttertoast.showToast(
+          msg: data['message'],
+          toastLength: Toast.LENGTH_LONG,
+          gravity: ToastGravity.TOP,
+          timeInSecForIosWeb: 1,
+          backgroundColor: Colors.green,
+          textColor: Colors.white,
+          fontSize: 16.0,
+        );
+
+        return true; // Suscripción válida
       } else {
-        throw Exception(
-            "Error al verificar la suscripción: ${response.statusCode}");
+        // Si el estado de la respuesta no es 200, mostramos el error
+        final errorData = jsonDecode(response.body);
+        Fluttertoast.showToast(
+          msg: errorData['error'] ??
+              'Ocurrió un error al verificar la suscripción.',
+          toastLength: Toast.LENGTH_LONG,
+          gravity: ToastGravity.TOP,
+          timeInSecForIosWeb: 1,
+          backgroundColor: Colors.red,
+          textColor: Colors.white,
+          fontSize: 16.0,
+        );
+
+        return false; // Error al verificar la suscripción
       }
     } catch (error) {
-      print("--- ___- error $error");
+      print("error ============== ========== ${error}");
+      // Si ocurre algún error en la solicitud
       Fluttertoast.showToast(
         msg: "Ocurrió un error al verificar la suscripción.",
         toastLength: Toast.LENGTH_LONG,
@@ -386,7 +366,7 @@ class _SmsPageState extends State<HomePage> {
         textColor: Colors.white,
         fontSize: 16.0,
       );
-      return false;
+      return false; // Error de red o de solicitud
     }
   }
 
@@ -417,36 +397,78 @@ class _SmsPageState extends State<HomePage> {
           ),
         ),
         // IconButton para cerrar sesión
+
         Positioned(
           top: MediaQuery.of(context).padding.top +
               10, // Ajusta posición superior
-          right: 16.0, // Ajusta posición a la derecha
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              const Text(
-                'Cerrar sesión',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16.0,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(width: 8.0), // Espacio entre el texto y el icono
-              IconButton(
-                icon: const Icon(Icons.logout, color: Colors.white, size: 28.0),
-                onPressed: () async {
-                  // Lógica para cerrar sesión
-                  final prefs = PreferenciasUsuario();
-                  prefs.token = "";
-                  await prefs.removeUser();
+              Row(
+                children: [
+                  // Imagen desde los assets
+                  Padding(
+                    padding: const EdgeInsets.only(
+                        left: 16.0), // Espaciado izquierdo
+                    child: Image.asset(
+                      'assets/images/splash_logo.png', // Reemplaza con la ruta correcta de tu imagen
+                      width: MediaQuery.of(context).size.width *
+                          0.10, // Ajusta el tamaño según lo necesario
+                      height: 50.0,
+                    ),
+                  ),
+                  const SizedBox(width: 4.0), // Espacio entre imagen y texto
 
-                  Navigator.of(context).pushNamedAndRemoveUntil(
-                    '/login',
-                    (route) => false,
-                  );
-                },
-                tooltip: 'Cerrar sesión',
+                  // Texto "Jump 2Bot" con palabras en líneas separadas
+
+                  const Text(
+                    'JUMP\n2BOT', // Salto de línea entre las palabras
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18.0, // Tamaño ajustado
+                      fontFamily: 'Poppins',
+                      fontWeight: FontWeight.bold,
+                      height:
+                          1.0, // Ajusta la altura entre las líneas (opcional)
+                    ),
+                    textAlign:
+                        TextAlign.center, // Centra el texto en ambas líneas
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  SizedBox(
+                    width: MediaQuery.of(context).size.width * 0.305,
+                  ),
+                  const Text(
+                    'Cerrar sesión',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 14.0,
+                      fontFamily: 'Poppins',
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(
+                      width: 2.0), // Espacio entre el texto y el icono
+                  IconButton(
+                    icon: const Icon(Icons.logout,
+                        color: Colors.white, size: 28.0),
+                    onPressed: () async {
+                      // Lógica para cerrar sesión
+                      final prefs = PreferenciasUsuario();
+                      prefs.token = "";
+                      await prefs.removeUser();
+                      await prefs.removeSubscriptionFromStorage();
+                      Navigator.of(context).pushNamedAndRemoveUntil(
+                        '/login',
+                        (route) => false,
+                      );
+                    },
+                    tooltip: 'Cerrar sesión',
+                  ),
+                ],
               ),
             ],
           ),
@@ -455,17 +477,22 @@ class _SmsPageState extends State<HomePage> {
         Column(
           children: [
             SizedBox(height: MediaQuery.of(context).size.height * 0.14),
-            Image.asset(
+            Container(
+              height: MediaQuery.of(context).size.height * 0.172,
+            ),
+            /*   Image.asset(
               'assets/images/Baner.png',
               height: MediaQuery.of(context).size.height * 0.172,
               width: MediaQuery.of(context).size.width * 2.0,
-            ),
+            ),*/
             SizedBox(height: MediaQuery.of(context).size.height * 0.03),
             if (!isEditing)
               SizedBox(height: MediaQuery.of(context).size.height * 0.33),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: _chatForm(bloc), // Siempre al final de la pantalla
+            Expanded(
+              child: SingleChildScrollView(
+                reverse: true,
+                child: _chatForm(Provider.of(context)),
+              ),
             ),
           ],
         ),
@@ -511,7 +538,7 @@ class _SmsPageState extends State<HomePage> {
                     Expanded(
                         child: Text(
                       _pref.chatName.isEmpty
-                          ? "Default group"
+                          ? "Nombre del grupo"
                           : "${_pref.chatName}",
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -552,8 +579,8 @@ class _SmsPageState extends State<HomePage> {
                       bloc,
                       bloc.changeChatName,
                       "${_pref.chatName}",
-                      "Chat name",
-                      "Chat name",
+                      "Nombre del Chat",
+                      "Nombre del Chat",
                       bloc.chatNameStream,
                       Icon(
                         Icons.chat_bubble_outline_rounded,
@@ -650,7 +677,7 @@ class _SmsPageState extends State<HomePage> {
                     isSaving = false;
                   });
                   Fluttertoast.showToast(
-                    msg: "Changes done",
+                    msg: "Cambios guardados",
                     toastLength: Toast.LENGTH_LONG,
                     gravity: ToastGravity.TOP,
                     timeInSecForIosWeb: 1,
@@ -691,7 +718,7 @@ class _SmsPageState extends State<HomePage> {
 
                 if (_pref.chatName.isEmpty) {
                   Fluttertoast.showToast(
-                    msg: "Please configure the chat settings first.",
+                    msg: "Necesito configurar las opciones del chat primero",
                     toastLength: Toast.LENGTH_LONG,
                     gravity: ToastGravity.TOP,
                     timeInSecForIosWeb: 1,
@@ -717,7 +744,7 @@ class _SmsPageState extends State<HomePage> {
                   });
                 } else {
                   // Verificar suscripción antes de conectar
-                  final tieneAcceso = await verificarSuscripcion();
+                  final tieneAcceso = await verificarSuscripcion(usuario!.id);
                   if (tieneAcceso) {
                     final service = FlutterBackgroundService();
                     _pref.isConnected = true;
@@ -736,11 +763,11 @@ class _SmsPageState extends State<HomePage> {
               },
         child: Text(
           isFetching
-              ? 'Connecting...' // Texto mientras se realiza la petición
+              ? 'Conectando...' // Texto mientras se realiza la petición
               : isConnected && _pref.chatIdUser.isNotEmpty
-                  ? 'Disconnect'
-                  : "Connect",
-          style: TextStyle(
+                  ? 'Desconectar'
+                  : "Conectar",
+          style: const TextStyle(
               color: Colors.white,
               fontFamily: 'Poppins',
               fontSize: 16.0,

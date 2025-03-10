@@ -1,9 +1,11 @@
+import 'package:dissau_automatic/src/pages/profile/about_page.dart';
 import 'package:dissau_automatic/src/pages/profile/account_page.dart';
 import 'package:dissau_automatic/src/pages/profile/password_page.dart';
 import 'package:dissau_automatic/src/pages/profile/payment_page.dart';
 import 'package:dissau_automatic/src/pages/profile/profile_page.dart';
 import 'package:dissau_automatic/src/pages/profile/subscription_page.dart';
-import 'package:dissau_automatic/src/pages/profile/subscription_page.dart';
+import 'package:dissau_automatic/src/pages/profile/support_page.dart';
+
 import 'package:flutter/material.dart';
 
 class ProfileNavigation extends StatelessWidget {
@@ -29,6 +31,12 @@ class ProfileNavigation extends StatelessWidget {
             break;
           case '/profile/password':
             builder = (BuildContext _) => const PasswordPage();
+            break;
+          case '/profile/support':
+            builder = (BuildContext _) => const SupportPage();
+            break;
+          case '/profile/about':
+            builder = (BuildContext _) => const AboutPage();
             break;
           case '/profile/payment':
             // Aquí pasamos los argumentos a la pantalla PaymentPage

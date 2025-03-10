@@ -1,7 +1,5 @@
 import 'package:dissau_automatic/src/pages/main/home_page.dart';
-import 'package:dissau_automatic/src/pages/products/products_page.dart';
-import 'package:dissau_automatic/src/pages/profile/profile_page.dart';
-import 'package:dissau_automatic/src/pages/main/settings_page.dart';
+
 import 'package:dissau_automatic/src/routes/profile_navigation.dart';
 import 'package:dissau_automatic/src/widgets/custom_bar_navigation.dart';
 

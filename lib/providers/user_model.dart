@@ -8,6 +8,8 @@ class UserModel {
   final String createdAt;
   final String updatedAt;
   final String role;
+  final String deviceId;
+  final String devieModel;
 
   UserModel({
     required this.id,
@@ -19,21 +21,24 @@ class UserModel {
     required this.createdAt,
     required this.updatedAt,
     required this.role,
+    required this.deviceId,
+    required this.devieModel,
   });
 
   // Convertir de JSON a objeto
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
-      id: json['id'],
-      email: json['email'],
-      name: json['name'],
-      referralCode: json['referralCode'],
-      referredBy: json['referredBy'],
-      stripeCustomerId: json['stripeCustomerId'],
-      createdAt: json['createdAt'],
-      updatedAt: json['updatedAt'],
-      role: json['role'],
-    );
+        id: json['id'],
+        email: json['email'],
+        name: json['name'],
+        referralCode: json['referralCode'],
+        referredBy: json['referredBy'],
+        stripeCustomerId: json['stripeCustomerId'],
+        createdAt: json['createdAt'],
+        updatedAt: json['updatedAt'],
+        role: json['role'],
+        deviceId: json['deviceId'],
+        devieModel: json['devieModel']);
   }
 
   // Convertir de objeto a JSON
@@ -48,6 +53,8 @@ class UserModel {
       'createdAt': createdAt,
       'updatedAt': updatedAt,
       'role': role,
+      'deviceId': deviceId,
+      'devieModel': devieModel
     };
   }
 }

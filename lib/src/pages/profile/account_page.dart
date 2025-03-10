@@ -1,8 +1,5 @@
-import 'package:dissau_automatic/src/pages/auth/login_page.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-
-import '../../../main.dart';
 import '../../preferencias_usuarios/preferencias_usuario.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -24,9 +21,6 @@ class AccountPage extends StatelessWidget {
   }
 
   _onPassword(BuildContext context) async {
-    final prefs = new PreferenciasUsuario();
-    prefs.token = "";
-
     Navigator.pushNamed(context, '/profile/password');
   }
 
@@ -94,26 +88,13 @@ class AccountPage extends StatelessWidget {
                             height: 200, // Ajusta la altura según sea necesario
                             child: ListView(
                               children: [
-                                /*_SettingsTile(
-                                  title: 'Cuenta',
-                                  subtitle: 'example@gmail.com',
-                                  onTap: () {},
-                                  trailing: TextButton(
-                                      child: const Text(
-                                        "Cerrar Sesión",
-                                        style: TextStyle(
-                                            color: Color(0xffE90C91),
-                                            fontFamily: 'Poppins'),
-                                      ),
-                                      onPressed: () => _logOut(context)),
-                                ),*/
                                 _SettingsTile(
                                   title: subscription?.plan != null
                                       ? '${subscription?.plan}'
-                                      : 'Get your plan',
+                                      : 'Obtén un Plan',
                                   subtitle: subscription?.plan != null
                                       ? 'venc ${DateFormat('dd/MM/yyyy').format(subscription!.endDate)}'
-                                      : '6 Months, Yearly ...',
+                                      : '6 Meses, 1 Año ...',
                                   trailing: const TextButton(
                                     onPressed: null,
                                     child: Text(

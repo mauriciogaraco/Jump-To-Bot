@@ -18,7 +18,7 @@ Widget btnTest(bool isConnected, void Function() onTest) {
                 isConnected)
             ? onTest()
             : Fluttertoast.showToast(
-                msg: "You need Connect the bot before to test",
+                msg: "Necesitas conectar el Bot antes de probar",
                 toastLength: Toast.LENGTH_LONG,
                 gravity: ToastGravity.TOP,
                 timeInSecForIosWeb: 1,
@@ -29,7 +29,7 @@ Widget btnTest(bool isConnected, void Function() onTest) {
         ;
       },
       child: const Text(
-        "Test",
+        "Probar",
         style: TextStyle(color: Colors.white, fontFamily: 'Poppins'),
       ),
     ),

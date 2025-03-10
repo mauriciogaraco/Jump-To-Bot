@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:dissau_automatic/src/utils/utils.dart';
 import 'package:http/http.dart' as http;
 
 class Plan {
@@ -28,8 +29,7 @@ class Plan {
 }
 
 Future<List<Plan>> fetchPlans() async {
-  final response = await http
-      .get(Uri.parse('https://jumb2bot-backend.onrender.com/plans/all'));
+  final response = await http.get(Uri.parse('${URl_Server}plans/all'));
 
   if (response.statusCode == 200) {
     List<dynamic> body = json.decode(response.body);

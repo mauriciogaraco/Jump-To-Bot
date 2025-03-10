@@ -1,8 +1,28 @@
-import 'package:dissau_automatic/src/pages/profile/account_page.dart';
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
+
+  _onUpdate() {
+    return Fluttertoast.showToast(
+      msg: "Próximamente, para futuras actualizaciones",
+      toastLength: Toast.LENGTH_LONG,
+      gravity: ToastGravity.TOP,
+      timeInSecForIosWeb: 1,
+      backgroundColor: Colors.amber,
+      textColor: Colors.white,
+      fontSize: 16.0,
+    );
+  }
+
+  _onSupport(BuildContext context) async {
+    Navigator.pushNamed(context, '/profile/support');
+  }
+
+  _onAbout(BuildContext context) async {
+    Navigator.pushNamed(context, '/');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +51,7 @@ class ProfilePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'Configuración',
                       style: TextStyle(
                         color: Colors.white,
@@ -43,13 +63,13 @@ class ProfilePage extends StatelessWidget {
 
                     // ListView dentro de un contenedor con altura fija
                     Container(
-                      height: 300, // Ajusta la altura según sea necesario
+                      height: 450, // Ajusta la altura según sea necesario
                       child: ListView(
                         children: [
                           _SettingsTile(
                             title: 'Configuración de la aplicación',
                             subtitle: 'Idioma, Modo Oscuro, etc',
-                            onTap: () {},
+                            onTap: _onUpdate,
                           ),
                           _SettingsTile(
                             title: 'Mi Cuenta',
@@ -59,9 +79,23 @@ class ProfilePage extends StatelessWidget {
                             },
                           ),
                           _SettingsTile(
+                            title: 'Sobre Nosotros',
+                            subtitle: '¿Quiénes somos?',
+                            onTap: () {
+                              Navigator.pushNamed(context, '/profile/about');
+                            },
+                          ),
+                          _SettingsTile(
+                              title: 'Soporte',
+                              subtitle: '¿Cómo podemos ayudarte?',
+                              onTap: () {
+                                Navigator.pushNamed(
+                                    context, '/profile/support');
+                              }),
+                          _SettingsTile(
                             title: 'Recomendar a un amigo',
                             subtitle: 'Invita a amigos y recibe meses gratis',
-                            onTap: () {},
+                            onTap: _onUpdate,
                           ),
                         ],
                       ),

@@ -1,39 +1,71 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dissau_automatic/src/preferencias_usuarios/preferencias_usuario.dart';
+import 'package:dissau_automatic/src/utils/utils.dart';
+
 import 'package:http/http.dart' as http;
+import 'package:device_info_plus/device_info_plus.dart';
 
 class UserProvider {
   final _prefs = new PreferenciasUsuario();
 
   Future<Map<String, dynamic>> registerUser(
       String email, String password) async {
+    // Obtener información del dispositivo
+    final deviceInfo = DeviceInfoPlugin();
+    String deviceId = '';
+    String deviceModel = '';
+
+    try {
+      if (Platform.isAndroid) {
+        AndroidDeviceInfo androidInfo = await deviceInfo.androidInfo;
+        deviceId = androidInfo.id ?? ''; // ID único del dispositivo Android
+        deviceModel = androidInfo.model ?? ''; // Modelo del dispositivo Android
+      } else if (Platform.isIOS) {
+        IosDeviceInfo iosInfo = await deviceInfo.iosInfo;
+        deviceId =
+            iosInfo.identifierForVendor ?? ''; // ID único del dispositivo iOS
+        deviceModel =
+            iosInfo.utsname.machine ?? ''; // Modelo del dispositivo iOS
+      }
+    } catch (e) {
+      print("Error al obtener la información del dispositivo: $e");
+    }
+
+    // Datos de autenticación con detalles del dispositivo
     final authData = {
       'email': email,
       'password': password,
-      'name': "user Name",
-      "role": "USER_ROLE"
+      'name': email,
+      "role": "USER_ROLE",
+      'deviceId': deviceId,
+      'deviceModel': deviceModel
     };
 
+    // Petición HTTP
     final resp = await http.post(
-      Uri.parse(
-          'https://jumb2bot-backend.onrender.com/user/register'), // Convertir a Uri
+      Uri.parse('${URl_Server}user/register'),
       body: json.encode(authData),
       headers: {
-        'Content-Type':
-            'application/json', // Asegúrate de establecer el tipo de contenido
+        'Content-Type': 'application/json',
       },
     );
+
+    // Decodificar respuesta
 
     Map<String, dynamic> decodedResp = json.decode(resp.body);
     print(decodedResp);
     final user = decodedResp['user'];
     if (decodedResp.containsKey('token')) {
       _prefs.token = decodedResp['token'];
-      _prefs.saveUser(user);
+      print("${user}");
+      await _prefs.saveUser(user);
       return {'ok': true, 'token': decodedResp['token'], 'user': user};
     } else {
-      return {'ok': false, 'message': decodedResp['error']['message']};
+      final errorMessage =
+          decodedResp['message'] ?? 'An unknown error occurred';
+      return {'ok': false, 'message': errorMessage};
     }
   }
 
@@ -44,8 +76,7 @@ class UserProvider {
     };
 
     final resp = await http.post(
-      Uri.parse(
-          'https://jumb2bot-backend.onrender.com/user/login'), // Convertir a Uri
+      Uri.parse('${URl_Server}user/login'), // Convertir a Uri
       body: json.encode(authData),
       headers: {
         'Content-Type':
@@ -68,15 +99,14 @@ class UserProvider {
     }
   }
 
-  Future<Map<String, dynamic>> changePassword(
-     String password, userId) async {
+  Future<Map<String, dynamic>> changePassword(String password, userId) async {
     final authData = {
       'password': password,
     };
 
     final resp = await http.put(
       Uri.parse(
-          'https://jumb2bot-backend.onrender.com/user/change-passwors/${userId}'), // Convertir a Uri
+          '${URl_Server}user/change-passwors/${userId}'), // Convertir a Uri
       body: json.encode(authData),
       headers: {
         'Content-Type':
@@ -86,9 +116,8 @@ class UserProvider {
 
     Map<String, dynamic> decodedResp = json.decode(resp.body);
     print(decodedResp);
-    
+
     if (resp.statusCode == 200) {
-   
       return {'ok': true, 'message': decodedResp['message']};
     } else {
       final errorMessage =
@@ -98,7 +127,7 @@ class UserProvider {
   }
 
   Future<Map<String, dynamic>> cancelUserSubscription(int userId) async {
-    final url = 'https://jumb2bot-backend.onrender.com/subscription/cancel';
+    final url = '${URl_Server}subscription/cancel';
 
     try {
       final response = await http.put(

@@ -1,12 +1,10 @@
-import 'package:dissau_automatic/providers/subscription_model.dart';
 import 'package:dissau_automatic/src/preferencias_usuarios/preferencias_usuario.dart';
+import 'package:dissau_automatic/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-
-import 'package:shared_preferences/shared_preferences.dart';
 
 class PaymentPage extends StatefulWidget {
   final Map<String, dynamic> arguments;
@@ -21,126 +19,70 @@ final subscription = PreferenciasUsuario().subscription;
 final _pref = new PreferenciasUsuario();
 final usuario = PreferenciasUsuario().user;
 
+// Método para crear la suscripción
+/// Función que une la creación de la suscripción y el proceso de pago
 class _PaymentPageState extends State<PaymentPage> {
-  String? _clientSecret;
   bool isLoading = false;
 
   // Método para crear la suscripción
-  Future<void> createSubscription(int userId, String priceId) async {
+  /// Función que une la creación de la suscripción y el proceso de pago
+  Future<void> processPayment() async {
     setState(() {
       isLoading = true;
     });
-
-    final url =
-        Uri.parse('https://jumb2bot-backend.onrender.com/subscription/create');
-    final response = await http.post(
-      url,
-      headers: {'Content-Type': 'application/json'},
-      body: json.encode({'userId': userId, 'priceId': priceId}),
-    );
-
-    print("priceId: ${widget.arguments['price_id']}");
-
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-
-      // Validar si 'createdSub' existe y no es null
-      if (data['createdSub'] != null) {
-        // Convertir el JSON a un objeto SubscriptionModel
-        final subscriptionModel = data['createdSub'];
-
-        // Guardar suscripción
-        await _pref.saveSubscription(subscriptionModel);
-
-        setState(() {
-          _clientSecret = data['clientSecret'];
-          isLoading = false;
-        });
-
-        print('Client Secret obtenido: $_clientSecret');
-        print('Subs obtenida: ${data['createdSub']}');
-
-        // Mostrar mensaje si la suscripción está incompleta
-        if (data['message'] != null) {
-          Fluttertoast.showToast(
-            msg: data['message'], // Mensaje del servidor
-            toastLength: Toast.LENGTH_LONG,
-            gravity: ToastGravity.TOP,
-            backgroundColor: Colors.amber,
-            textColor: Colors.black,
-            fontSize: 16.0,
-          );
-        }
-      } else {
-        setState(() {
-          isLoading = false;
-        });
-        Fluttertoast.showToast(
-          msg: "Error: La suscripción no fue creada correctamente.",
-          toastLength: Toast.LENGTH_LONG,
-          gravity: ToastGravity.TOP,
-          backgroundColor: Colors.red,
-          textColor: Colors.white,
-          fontSize: 16.0,
-        );
-      }
-    } else {
-      setState(() {
-        isLoading = false;
-      });
-
-      print('Error al crear suscripción: ${response.body}');
-      Fluttertoast.showToast(
-        msg: "Error: ${response.body}",
-        toastLength: Toast.LENGTH_LONG,
-        gravity: ToastGravity.TOP,
-        backgroundColor: const Color.fromARGB(255, 230, 39, 29),
-        textColor: Colors.white,
-        fontSize: 16.0,
-      );
-    }
-  }
-
-  Future<void> showPaymentSheet(
-      BuildContext context, String clientSecret) async {
-    if (clientSecret.isEmpty) {
-      print('Error: Client Secret no está disponible.');
-      return;
-    }
-
     try {
-      // Inicializar el PaymentSheet con parámetros personalizados
+      // 1. Crear suscripción en el servidor
+      final url = Uri.parse('${URl_Server}subscription/create');
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode(
+            {'userId': usuario!.id, 'priceId': widget.arguments['price_id']}),
+      );
+      if (response.statusCode != 200) {
+        throw Exception('Error: ${response.body}');
+      }
+      final data = json.decode(response.body);
+      if (data['createdSub'] == null) {
+        throw Exception('Error: La suscripción no fue creada correctamente.');
+      }
+      // Guardar la suscripción en almacenamiento local
+      await _pref.saveSubscription(data['createdSub']);
+
+      final clientSecret = data['clientSecret'];
+      if (clientSecret == null || clientSecret.isEmpty) {
+        throw Exception('Error: Client Secret no está disponible.');
+      }
+
+      // 2. Inicializar el PaymentSheet con los parámetros deseados
       await Stripe.instance.initPaymentSheet(
         paymentSheetParameters: SetupPaymentSheetParameters(
           paymentIntentClientSecret: clientSecret,
           merchantDisplayName: 'Dissau Jumb2Bot',
-          allowsDelayedPaymentMethods:
-              false, // Solo métodos inmediatos (tarjeta)
-          style: ThemeMode.dark, // Modo oscuro
-
+          allowsDelayedPaymentMethods: false,
+          style: ThemeMode.dark,
           appearance: const PaymentSheetAppearance(
             colors: PaymentSheetAppearanceColors(
-                background: const Color(0xFF31314B), // Fondo principal
-                primary: Color(0xFF1D88E6), // Color principal
-                componentBackground: Color(0xFF212D63), // Componentes
-                icon: Colors.white, // Iconos
-                primaryText: Colors.white, // Texto principal
-                secondaryText: Color(0xFFABB2BF), // Texto secundario
-                placeholderText: Color(0xFFABB2BF),
-                componentText: Colors.white,
-                componentDivider: Color(0xFF1D88E6),
-                componentBorder: Color(0xFF1D88E6) // Placeholder
-                ),
+              background: Color(0xFF31314B),
+              primary: Color(0xFF1D88E6),
+              componentBackground: Color(0xFF212D63),
+              icon: Colors.white,
+              primaryText: Colors.white,
+              secondaryText: Color(0xFFABB2BF),
+              placeholderText: Color(0xFFABB2BF),
+              componentText: Colors.white,
+              componentDivider: Color(0xFF1D88E6),
+              componentBorder: Color(0xFF1D88E6),
+            ),
             shapes: PaymentSheetShape(
-              borderRadius: 8.0, // Bordes redondeados para los inputs
+              borderRadius: 8.0,
             ),
             primaryButton: PaymentSheetPrimaryButtonAppearance(
               colors: PaymentSheetPrimaryButtonTheme(
                 dark: PaymentSheetPrimaryButtonThemeColors(
                   background: Color(0xFF1D88E6),
                   text: Color(0xFF1A1B25),
-                  // Botón principal
-                ), // Texto del botón
+                ),
               ),
               shapes: PaymentSheetPrimaryButtonShape(
                 borderWidth: 2,
@@ -150,26 +92,53 @@ class _PaymentPageState extends State<PaymentPage> {
         ),
       );
 
-      // Mostrar el PaymentSheet
+      // 3. Presentar el PaymentSheet y esperar la interacción del usuario
       await Stripe.instance.presentPaymentSheet();
-      subscription?.status = 'active';
-      // Mostrar mensaje de éxito
+
+      // 4. Actualizar el estado de la suscripción si es necesario
+      // (Aquí se asume que ya se tiene la suscripción en almacenamiento local)
+      if (subscription?.status != 'active') {
+        final updatedSubscription = subscription!.copyWith(status: 'active');
+        await _pref.updateSubscriptionInStorage(updatedSubscription);
+      }
+
+      // 5. Mostrar mensaje de éxito y redirigir al usuario
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Pago confirmado con éxito')),
       );
+      Navigator.pushNamed(context, '/profile/home');
     } catch (e) {
-      // Manejar errores
+      // Si es un error de Stripe se muestra el mensaje específico
       if (e is StripeException) {
         print('Error Stripe: ${e.error.localizedMessage}');
+        Fluttertoast.showToast(
+          msg: 'Error: ${e.error.localizedMessage}',
+          toastLength: Toast.LENGTH_LONG,
+          gravity: ToastGravity.BOTTOM,
+          backgroundColor: Colors.red,
+          textColor: Colors.white,
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error: ${e.error.localizedMessage}')),
         );
       } else {
-        print('Error al mostrar PaymentSheet: $e');
+        // Mostrar el error devuelto del backend o el error general
+        print('Error en el proceso de pago: $e');
+        Fluttertoast.showToast(
+          msg: 'Error en el proceso de pago: $e',
+          toastLength: Toast.LENGTH_LONG,
+          gravity: ToastGravity.BOTTOM,
+          backgroundColor: Colors.red,
+          textColor: Colors.white,
+        );
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Error al mostrar PaymentSheet')),
+          const SnackBar(content: Text('Error al procesar el pago')),
         );
       }
+    } finally {
+      setState(() {
+        isLoading = false;
+      });
     }
   }
 
@@ -177,8 +146,6 @@ class _PaymentPageState extends State<PaymentPage> {
   Widget build(BuildContext context) {
     final arguments = widget.arguments;
     final productName = arguments['product_name'] ?? 'Plan';
-    final price = arguments['price'];
-    final price_id = arguments['price_id'];
 
     return Scaffold(
       body: Container(
@@ -226,64 +193,12 @@ class _PaymentPageState extends State<PaymentPage> {
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  'Disfruta de todos los beneficios premium ${usuario?.id} por solo $price',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 16,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 40),
-                Container(
-                  padding: const EdgeInsets.all(16.0),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white54, width: 1),
-                  ),
-                  child: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Detalles:',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        '- Acceso ilimitado a funciones premium.',
-                        style: TextStyle(color: Colors.white70),
-                      ),
-                      Text(
-                        '- Soporte prioritario 24/7.',
-                        style: TextStyle(color: Colors.white70),
-                      ),
-                      Text(
-                        '- Actualizaciones exclusivas.',
-                        style: TextStyle(color: Colors.white70),
-                      ),
-                    ],
-                  ),
-                ),
+                const SizedBox(height: 60),
                 const Spacer(),
-                if (_clientSecret == null)
-                  _buildButton(
-                    label: isLoading ? 'Loading...' : 'Crear suscripción',
-                    onPressed: isLoading
-                        ? null
-                        : () => createSubscription(usuario!.id, price_id),
-                  ),
-                const SizedBox(height: 20),
-                if (_clientSecret != null)
-                  _buildButton(
-                    label: 'Confirmar Pago',
-                    onPressed: () => showPaymentSheet(context, _clientSecret!),
-                  ),
+                _buildButton(
+                  label: isLoading ? 'Procesando pago...' : 'Pagar ahora',
+                  onPressed: isLoading ? null : processPayment,
+                ),
                 const SizedBox(height: 20),
               ],
             ),

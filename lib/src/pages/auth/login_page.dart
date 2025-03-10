@@ -2,11 +2,10 @@ import 'package:dissau_automatic/providers/user_provider.dart';
 import 'package:dissau_automatic/src/bloc/login_bloc.dart';
 import 'package:dissau_automatic/src/bloc/provider.dart';
 import 'package:dissau_automatic/src/pages/auth/register_page.dart';
-import 'package:dissau_automatic/src/routes/app_navigation.dart';
+
 import 'package:dissau_automatic/src/utils/utils.dart';
 import 'package:flutter/material.dart';
-
-import '../../widgets/app_bart.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 
 class LoginPage extends StatefulWidget {
   @override
@@ -53,7 +52,7 @@ class _LoginPageState extends State<LoginPage> {
                       width: MediaQuery.of(context).size.width * 0.4,
                       child: // Espacio superior
                           const Text(
-                        "Sign In",
+                        "Iniciar Sesión",
                         textAlign: TextAlign.left,
                         style: TextStyle(
                             color: Colors.white,
@@ -66,7 +65,7 @@ class _LoginPageState extends State<LoginPage> {
                       width: MediaQuery.of(context).size.width * 0.7,
                       child: // Espaciado entre los textos
                           const Text(
-                        "Complete your data for enter to the app",
+                        "Completa tus datos para entrar a la app",
                         textAlign: TextAlign.left,
                         style: TextStyle(
                             color: Color.fromARGB(255, 226, 226, 245),
@@ -111,19 +110,19 @@ class _LoginPageState extends State<LoginPage> {
         ),
         TextButton(
             onPressed: () => Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (context) => RegisterPage()),
+                  MaterialPageRoute(builder: (context) => const RegisterPage()),
                 ),
-            child: Row(
+            child: const Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
-                  "Do not register? ",
+                Text(
+                  "No estás registrado? ",
                   style: TextStyle(
                       color: Color.fromARGB(210, 251, 251, 251),
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w200),
                 ),
-                const Text(" Sign Up",
+                Text(" Registrarse",
                     style: TextStyle(
                         color: Colors.white,
                         fontFamily: 'Poppins',
@@ -148,28 +147,28 @@ class _LoginPageState extends State<LoginPage> {
           return TextFormField(
             cursorColor: Colors.white,
             cursorWidth: 1.0,
-            style: TextStyle(color: Colors.white),
+            style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
               filled: true,
-              fillColor: Color(0xFF2E2D4D),
-              hintText: "email@example.com",
-              hintStyle: TextStyle(color: Colors.white54),
-              prefixIcon: Icon(Icons.email, color: Colors.white),
+              fillColor: const Color(0xFF2E2D4D),
+              hintText: "correo@ejemplo.com",
+              hintStyle: const TextStyle(color: Colors.white54),
+              prefixIcon: const Icon(Icons.email, color: Colors.white),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide(
+                borderSide: const BorderSide(
                     color: Colors.white, width: 0.1), // Color del contorno
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(
                     15), // Asegúrate de mantener el borderRadius aquí
-                borderSide: BorderSide(
+                borderSide: const BorderSide(
                     color: Colors.white, width: 0.3), // Color al enfocar
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(
                     15), // Asegúrate de mantener el borderRadius aquí
-                borderSide: BorderSide(
+                borderSide: const BorderSide(
                     color: Colors.white, width: 0.1), // Color habilitado
               ),
               errorText: snapshot.hasError ? snapshot.error.toString() : null,
@@ -186,40 +185,41 @@ class _LoginPageState extends State<LoginPage> {
           return TextFormField(
             cursorColor: Colors.white,
             cursorWidth: 1.0,
-            style: TextStyle(color: Colors.white),
+            style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
               filled: true,
-              fillColor: Color(0xFF2E2D4D),
-              hintText: "password",
-              hintStyle: TextStyle(color: Colors.white54),
-              prefixIcon: Icon(Icons.lock_clock_outlined, color: Colors.white),
+              fillColor: const Color(0xFF2E2D4D),
+              hintText: "contraseña",
+              hintStyle: const TextStyle(color: Colors.white54),
+              prefixIcon:
+                  const Icon(Icons.lock_clock_outlined, color: Colors.white),
               suffixIcon: IconButton(
                   onPressed: _viewPassword,
                   icon: viewPassword
-                      ? Icon(
+                      ? const Icon(
                           Icons.visibility_off,
                           color: Colors.white,
                         )
-                      : Icon(
+                      : const Icon(
                           Icons.visibility,
                           color: Colors.white,
                         )),
               errorText: snapshot.hasError ? snapshot.error.toString() : null,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide(
+                borderSide: const BorderSide(
                     color: Colors.white, width: 0.1), // Color del contorno
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(
                     15), // Asegúrate de mantener el borderRadius aquí
-                borderSide: BorderSide(
+                borderSide: const BorderSide(
                     color: Colors.white, width: 0.3), // Color al enfocar
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(
                     15), // Asegúrate de mantener el borderRadius aquí
-                borderSide: BorderSide(
+                borderSide: const BorderSide(
                     color: Colors.white, width: 0.1), // Color habilitado
               ),
             ),
@@ -234,26 +234,26 @@ class _LoginPageState extends State<LoginPage> {
         stream: bloc.formValidStream,
         builder: (BuildContext context, AsyncSnapshot snapshot) {
           return Container(
-              margin: EdgeInsets.only(top: 50),
+              margin: const EdgeInsets.only(top: 50),
               width: 320.0,
               height: 52.0,
               decoration: BoxDecoration(
                   boxShadow: [
-                    BoxShadow(
+                    const BoxShadow(
                         color: Color(0xFF372781),
                         blurRadius: 20.0,
                         offset: Offset(0.0, 8.0))
                   ],
                   borderRadius: BorderRadius.circular(50.0),
-                  color: Color(0xFF1D88E6)),
+                  color: const Color(0xFF1D88E6)),
               child: TextButton(
                 onPressed: snapshot.hasData || !isLoading
                     ? () => _login(bloc, context)
                     : null, // El botón estará deshabilitado si no hay datos,
 
                 child: Text(
-                  isLoading ? 'Loading...' : 'Sign in',
-                  style: TextStyle(
+                  isLoading ? 'Cargando...' : 'Iniciar sesión',
+                  style: const TextStyle(
                       color: Colors.white,
                       fontFamily: 'Poppins',
                       fontSize: 18.0,
@@ -278,7 +278,16 @@ class _LoginPageState extends State<LoginPage> {
       // Una vez logueado, navega al home (y elimina las rutas anteriores)
       Navigator.pushReplacementNamed(context, '/home');
     } else {
-      showAlert(context, info["message"]);
+      print("_______________${info}");
+      Fluttertoast.showToast(
+        msg: info['message'],
+        toastLength: Toast.LENGTH_LONG,
+        gravity: ToastGravity.TOP,
+        timeInSecForIosWeb: 1,
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+        fontSize: 16.0,
+      );
     }
   }
 

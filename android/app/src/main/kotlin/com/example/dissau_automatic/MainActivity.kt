@@ -1,4 +1,5 @@
-package com.example.dissau_automatic
+package com.dissau.dissau_automatic
+
 import android.os.Build
 import android.os.Bundle
 import androidx.core.view.WindowCompat
