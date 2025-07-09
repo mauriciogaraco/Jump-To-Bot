@@ -2,12 +2,14 @@ import 'dart:io';
 import 'dart:ui';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dissau_automatic/providers/subscription_model.dart';
+import 'package:dissau_automatic/providers/user_provider.dart';
 import 'package:dissau_automatic/src/bloc/login_bloc.dart';
 import 'package:dissau_automatic/src/bloc/provider.dart';
 import 'package:dissau_automatic/src/preferencias_usuarios/preferencias_usuario.dart';
 import 'package:dissau_automatic/src/utils/utils.dart';
 import 'package:dissau_automatic/src/widgets/animations/radar_effect.dart';
 import 'package:dissau_automatic/src/widgets/btn.dart';
+import 'package:dissau_automatic/src/widgets/chat_form_whith_help.dart';
 import 'package:dissau_automatic/src/widgets/form_fields.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
@@ -246,6 +248,8 @@ class _SmsPageState extends State<HomePage> {
   String botToken = "";
   // final String chatId = '-4179106964'; // Asegúrate de que este ID sea correcto
   final _pref = new PreferenciasUsuario();
+  final userProvider = new UserProvider();
+  bool isAdvancedMode = false;
   final usuario = PreferenciasUsuario().user;
   final subscriptionCache = PreferenciasUsuario().subscription;
   String smsToSend = "";
@@ -460,6 +464,10 @@ class _SmsPageState extends State<HomePage> {
                       final prefs = PreferenciasUsuario();
                       prefs.token = "";
                       await prefs.removeUser();
+                      prefs.chatIdUser = '';
+                      prefs.botToken = '';
+                      prefs.chatName = '';
+                      prefs.isConnected = false;
                       await prefs.removeSubscriptionFromStorage();
                       Navigator.of(context).pushNamedAndRemoveUntil(
                         '/login',
@@ -501,138 +509,253 @@ class _SmsPageState extends State<HomePage> {
   }
 
   Widget _chatForm(LoginBloc bloc) {
+    // Chequeamos el estado de la suscripción
+    final subscription = _pref.subscription;
+    final hasActiveSub =
+        subscription != null && subscription.status == 'active';
+
     return SingleChildScrollView(
-      child: Center(
-        child: Center(
-          child: Container(
-            decoration: BoxDecoration(
-              color: isEditing
-                  ? Color.fromARGB(0, 255, 255, 255)
-                  : Color(0xFF3088EE),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(24.0),
-                topRight: Radius.circular(24.0),
-              ),
-              border: const Border(
-                top: BorderSide(color: Color(0xff56567f), width: 2.5),
-                left: BorderSide(color: Color(0xff56567f), width: 2.5),
-                right: BorderSide(color: Color(0xff56567f), width: 2.5),
-              ),
-              boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 8)],
-            ),
-            padding: EdgeInsets.all(20.0),
-            width: double.infinity,
-            margin: EdgeInsets.symmetric(horizontal: isEditing ? 20.0 : 0.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+      child: Container(
+        decoration: BoxDecoration(
+          color:
+              isEditing ? Color.fromARGB(0, 255, 255, 255) : Color(0xFF3088EE),
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(24.0),
+            topRight: Radius.circular(24.0),
+          ),
+          border: const Border(
+            top: BorderSide(color: Color(0xff56567f), width: 2.5),
+            left: BorderSide(color: Color(0xff56567f), width: 2.5),
+            right: BorderSide(color: Color(0xff56567f), width: 2.5),
+          ),
+          boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 8)],
+        ),
+        padding: EdgeInsets.all(20.0),
+        width: double.infinity,
+        margin: EdgeInsets.symmetric(horizontal: isEditing ? 20.0 : 0.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // --- HEADER ROW ---
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        RadarEffect(
-                            isConnected: isConnected, isEditing: isEditing)
-                      ],
+                RadarEffect(isConnected: isConnected, isEditing: isEditing),
+                Expanded(
+                  child: Text(
+                    _pref.chatName.isEmpty
+                        ? "Nombre del grupo"
+                        : _pref.chatName,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontWeight: FontWeight.w600,
+                      fontSize: isEditing ? 16 : 18,
+                      color: isEditing ? Colors.white : Colors.black,
                     ),
-                    Expanded(
-                        child: Text(
-                      _pref.chatName.isEmpty
-                          ? "Nombre del grupo"
-                          : "${_pref.chatName}",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontWeight: FontWeight.w600,
-                          fontSize: isEditing ? 16 : 18,
-                          color: isEditing ? Colors.white : Colors.black),
-                    )),
-                    Row(
-                      children: [
-                        if (isEditing) _BtnSave(bloc),
-                        IconButton(
-                          icon: isEditing
-                              ? const Icon(
-                                  Icons.keyboard_arrow_right,
-                                  color: Colors.white,
-                                  size: 28.0,
-                                )
-                              : const Icon(
-                                  Icons.keyboard_arrow_down,
-                                  color: Colors.white,
-                                  size: 28.0,
-                                ),
-                          onPressed: () {
-                            setState(() {
-                              isEditing = !isEditing;
-                            });
-                          },
-                        ),
-                      ],
-                    )
+                  ),
+                ),
+                Row(
+                  children: [
+                    if (isEditing) _BtnSave(bloc),
+                    IconButton(
+                      icon: Icon(
+                        isEditing
+                            ? Icons.keyboard_arrow_right
+                            : Icons.keyboard_arrow_down,
+                        color: Colors.white,
+                        size: 28.0,
+                      ),
+                      onPressed: () {
+                        setState(() => isEditing = !isEditing);
+                      },
+                    ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                if (isEditing) ...[
-                  SizedBox(height: 16),
-                  chatFormField(
-                      bloc,
-                      bloc.changeChatName,
-                      "${_pref.chatName}",
-                      "Nombre del Chat",
-                      "Nombre del Chat",
-                      bloc.chatNameStream,
-                      Icon(
-                        Icons.chat_bubble_outline_rounded,
-                        color: Colors.white,
-                      )),
-                  SizedBox(height: 16),
-                  chatFormField(
-                      bloc,
-                      bloc.changeChatId,
-                      "${_pref.chatIdUser}",
-                      "e: -111111111",
-                      "Chat Id",
-                      bloc.chatIdStream,
-                      Icon(
-                        Icons.auto_awesome_mosaic,
-                        color: Colors.white,
-                      )),
-                  SizedBox(height: 16),
-                  chatFormField(
-                      bloc,
-                      bloc.changeBotToken,
-                      "${_pref.botToken}",
-                      ("e: 6664921519:AAESkD025zmDyB9Z8fh87n1sSRDYyX1pmGo"),
-                      "Bot token",
-                      bloc.botTokenStream,
-                      Container(
-                          padding: EdgeInsets.all(10.0),
-                          child: Image.asset(
-                            'assets/images/icon_bot.png',
-                            height: 0.0,
-                            width: 0.0,
-                          ))),
-                  SizedBox(height: 16),
-                  Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const SizedBox(
-                          height: 0,
-                        ),
-                        btnTest(isConnected, onTest),
-                      ]),
-                  const SizedBox(
-                    height: 4.0,
-                  ),
-                ],
-                _btnConect(bloc),
-                const SizedBox(
-                  height: 10.0,
-                )
               ],
             ),
-          ),
+
+            const SizedBox(height: 16),
+
+            // --- SWITCH MODO AVANZADO (sólo si hay subscripción activa) ---
+            if (isEditing)
+              Align(
+                alignment: Alignment.centerRight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Modo avanzado',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                    Switch(
+                      value: isAdvancedMode,
+                      onChanged: (val) {
+                        setState(() => isAdvancedMode = val);
+                      },
+                      activeColor: Color(0xFF1E88E5), // Azul claro
+
+                      activeTrackColor: Color(0xFFBBDEFB), // Azul muy claro
+
+                      inactiveThumbColor: Color(0xFFB0BEC5), // Gris claro
+
+                      inactiveTrackColor: Color(0xFF78909C), // Gris medio
+                    ),
+                  ],
+                ),
+              ),
+
+            if (isEditing) ...[
+              const SizedBox(height: 16),
+
+              chatFormFieldWithHelp(
+                context: context,
+                bloc: bloc,
+                onChanged: bloc.changeChatName,
+                initialValue:
+                    _pref.chatName.isNotEmpty ? _pref.chatName : "My Group",
+                hintText: "Nombre del Chat",
+                labelText: "Nombre del Chat",
+                stream: bloc.chatNameStream,
+                icon: Icon(Icons.chat_bubble_outline_rounded,
+                    color: Colors.white),
+                helpText:
+                    "Aquí puedes poner el nombre de tu grupo de Telegram. "
+                    "Será visible para identificar el chat cuando envíes mensajes.",
+              ),
+
+              const SizedBox(height: 16),
+
+              // Campo de chatId
+              // Campo de Chat ID con botón de ayuda
+              chatFormFieldWithHelp(
+                context: context,
+                bloc: bloc,
+                onChanged: bloc.changeChatId,
+                initialValue: _pref.chatIdUser,
+                hintText: "e.g. -111111111",
+                labelText: "Chat Id",
+                stream: bloc.chatIdStream,
+                icon: Icon(Icons.auto_awesome_mosaic, color: Colors.white),
+                helpText:
+                    "Recuerda copiar el chatId que proporciona el bot de Telegram luego de Añadirlo al grupo"
+                    "Lo necesitas para que el bot sepa a qué chat enviar los mensajes.",
+              ),
+
+              const SizedBox(height: 16),
+
+              // Campo de botToken SOLO en modo avanzado
+              if (isAdvancedMode) ...[
+                chatFormFieldWithHelp(
+                  context: context,
+                  bloc: bloc,
+                  onChanged: bloc.changeBotToken,
+                  initialValue: _pref.botToken,
+                  hintText: "e.g. 123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11",
+                  labelText: "Bot Token",
+                  stream: bloc.botTokenStream,
+                  icon: Container(
+                    padding: EdgeInsets.all(10.0),
+                    child: Image.asset(
+                      'assets/images/icon_bot.png',
+                      width: 4.0,
+                      height: 4.0,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  helpText:
+                      "El Bot Token es la clave secreta que Telegram te da al crear tu bot. "
+                      "Puedes usar el bot de Jump2bot o crear  uno propio ",
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                // Aseguramos que todos los hijos se alineen en el centro vertical
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const SizedBox(),
+
+                  // Fila con el botón de test y el de ayuda
+                  Row(
+                    // También aquí centramos verticalmente
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      btnTest(isConnected, onTest),
+
+                      const SizedBox(width: 8),
+
+                      // Botón de ayuda
+                      InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          showDialog(
+                            context: context,
+                            builder: (_) => AlertDialog(
+                              backgroundColor: Colors.grey[900],
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              titlePadding:
+                                  EdgeInsets.only(left: 24, right: 0, top: 16),
+                              contentPadding:
+                                  EdgeInsets.fromLTRB(24, 8, 24, 16),
+                              title: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Ayuda',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: Icon(Icons.close),
+                                    color: Colors.white,
+                                    onPressed: () =>
+                                        Navigator.of(context).pop(),
+                                  ),
+                                ],
+                              ),
+                              content: Text(
+                                'Aquí puedes probar la conexión de tu bot. '
+                                'Presiona “Test” para enviar un mensaje de prueba al chat configurado.',
+                                style: TextStyle(color: Colors.white70),
+                              ),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          // Fijamos ancho/alto idénticos y alineamos su contenido al centro
+                          width: 32,
+                          height: 32,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Colors.white24,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.help_outline,
+                            size: 20,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 4.0),
+            ],
+
+            // Botón de conectar (o lo que ya tengas)
+            _btnConect(bloc),
+            const SizedBox(height: 10.0),
+          ],
         ),
       ),
     );
@@ -654,28 +777,23 @@ class _SmsPageState extends State<HomePage> {
               color: isSaving ? Colors.grey : Colors.white,
               size: 28,
             ),
-            onPressed: () {
+            onPressed: () async {
               final prefs = new PreferenciasUsuario();
-              if (bloc.chatName.isNotEmpty) {
-                prefs.chatName = bloc.chatName;
-              }
-              if (bloc.chatId.isNotEmpty) {
-                prefs.chatIdUser = bloc.chatId;
-              }
-              if (bloc.botToken.isNotEmpty) {
-                prefs.botToken = bloc.botToken;
-              }
 
               if (bloc.chatName.isNotEmpty &&
                   bloc.chatId.isNotEmpty &&
                   bloc.botToken.isNotEmpty) {
+                Map info = await userProvider.updateChatSettings(
+                    bloc.chatId, bloc.botToken, bloc.chatName, _pref.user?.id);
+
                 setState(() {
                   isSaving = true;
                 });
-                Future.delayed(Duration(seconds: 1), () {
-                  setState(() {
-                    isSaving = false;
-                  });
+
+                if (info['ok']) {
+                  prefs.chatIdUser = bloc.chatId;
+                  prefs.botToken = bloc.botToken;
+                  prefs.chatName = bloc.chatName;
                   Fluttertoast.showToast(
                     msg: "Cambios guardados",
                     toastLength: Toast.LENGTH_LONG,
@@ -685,9 +803,22 @@ class _SmsPageState extends State<HomePage> {
                     textColor: Colors.white,
                     fontSize: 16.0,
                   );
+                } else {
+                  print("_______________${info}");
+                  Fluttertoast.showToast(
+                    msg: info['message'],
+                    toastLength: Toast.LENGTH_LONG,
+                    gravity: ToastGravity.TOP,
+                    timeInSecForIosWeb: 1,
+                    backgroundColor: Colors.red,
+                    textColor: Colors.white,
+                    fontSize: 16.0,
+                  );
+                }
+                setState(() {
+                  isSaving = false;
                 });
               }
-              // Esperar 2 segundos y mostrar el toast
             },
           );
         });

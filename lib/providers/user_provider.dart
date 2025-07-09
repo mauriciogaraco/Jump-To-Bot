@@ -61,6 +61,20 @@ class UserProvider {
       _prefs.token = decodedResp['token'];
       print("${user}");
       await _prefs.saveUser(user);
+      if (user['chatSetting'] != null) {
+        final chat = user['chatSetting'] as Map<String, dynamic>;
+        if (chat['chatId'] != null)
+          _prefs.chatIdUser = chat['chatId'] as String;
+        if (chat['botToken'] != null)
+          _prefs.botToken = chat['botToken'] as String;
+        if (chat['chatName'] != null)
+          _prefs.chatName = chat['chatName'] as String;
+        // Marcar que ya estamos “conectados” a un chat
+        _prefs.isConnected = true;
+      } else {
+        _prefs.botToken = "8056184979:AAE3jdgeJh3WsnSOZJ2jyMxkhxz2WtsnKqs";
+        _prefs.chatName = "My Group";
+      }
       return {'ok': true, 'token': decodedResp['token'], 'user': user};
     } else {
       final errorMessage =
@@ -74,7 +88,7 @@ class UserProvider {
       'email': email,
       'password': password,
     };
-
+    await _prefs.ensureInitialized();
     final resp = await http.post(
       Uri.parse('${URl_Server}user/login'), // Convertir a Uri
       body: json.encode(authData),
@@ -91,6 +105,25 @@ class UserProvider {
       _prefs.token = decodedResp['token'];
       print("${user}");
       await _prefs.saveUser(user);
+
+      if (user['subscription'] != null) {
+        _prefs.saveSubscription(user['subscription']);
+      }
+
+      if (user['chatSetting'] != null) {
+        final chat = user['chatSetting'] as Map<String, dynamic>;
+        if (chat['chatId'] != null)
+          _prefs.chatIdUser = chat['chatId'] as String;
+        if (chat['botToken'] != null)
+          _prefs.botToken = chat['botToken'] as String;
+        if (chat['chatName'] != null)
+          _prefs.chatName = chat['chatName'] as String;
+        // Marcar que ya estamos “conectados” a un chat
+        _prefs.isConnected = true;
+      } else {
+        _prefs.botToken = "8056184979:AAE3jdgeJh3WsnSOZJ2jyMxkhxz2WtsnKqs";
+        _prefs.chatName = "My Group";
+      }
       return {'ok': true, 'token': decodedResp['token'], 'user': user};
     } else {
       final errorMessage =
@@ -119,6 +152,34 @@ class UserProvider {
 
     if (resp.statusCode == 200) {
       return {'ok': true, 'message': decodedResp['message']};
+    } else {
+      final errorMessage =
+          decodedResp['message'] ?? 'An unknown error occurred';
+      return {'ok': false, 'message': errorMessage};
+    }
+  }
+
+  Future<Map<String, dynamic>> updateChatSettings(
+      String chatId, String botToken, String chatName, userId) async {
+    final bodyData = {
+      'chatId': chatId,
+      'chatName': chatName,
+      'botToken': botToken
+    };
+
+    final resp = await http.patch(
+      Uri.parse('${URl_Server}user/chat-setting/$userId'), // Convertir a Uri
+      body: json.encode(bodyData),
+      headers: {
+        'Content-Type':
+            'application/json', // Asegúrate de establecer el tipo de contenido
+      },
+    );
+
+    Map<String, dynamic> decodedResp = json.decode(resp.body);
+
+    if (resp.statusCode == 200) {
+      return {'ok': true, 'message': "Datos actualizados correctamente"};
     } else {
       final errorMessage =
           decodedResp['message'] ?? 'An unknown error occurred';

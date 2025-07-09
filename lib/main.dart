@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:dissau_automatic/src/pages/main/home_page.dart';
 import 'package:dissau_automatic/src/utils/utils.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -12,12 +13,13 @@ import 'package:flutter_stripe/flutter_stripe.dart';
 import 'src/routes/app_navigation.dart';
 import 'src/routes/routes.dart';
 
-const String appVersion = "1.0.0";
+const String appVersion = "1.1.0";
 const String versionCheckUrl = "https://app.jump2bot.com/app/verify-version";
 const String updateUrl = "https://www.jump2bot.com/app";
 
 void main() async {
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+  await initializeService(); // Inicializa el servicio y solicita permisos
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
   await PreferenciasUsuario().ensureInitialized();
 
