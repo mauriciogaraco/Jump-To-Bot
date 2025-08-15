@@ -644,28 +644,42 @@ class _SmsPageState extends State<HomePage> {
 
               const SizedBox(height: 16),
 
-              // Campo de botToken SOLO en modo avanzado
               if (isAdvancedMode) ...[
-                chatFormFieldWithHelp(
-                  context: context,
-                  bloc: bloc,
-                  onChanged: bloc.changeBotToken,
-                  initialValue: _pref.botToken,
-                  hintText: "e.g. 123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11",
-                  labelText: "Bot Token",
+                StreamBuilder<String>(
                   stream: bloc.botTokenStream,
-                  icon: Container(
-                    padding: EdgeInsets.all(10.0),
-                    child: Image.asset(
-                      'assets/images/icon_bot.png',
-                      width: 4.0,
-                      height: 4.0,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                  helpText:
-                      "El Bot Token es la clave secreta que Telegram te da al crear tu bot. "
-                      "Puedes usar el bot de Jump2bot o crear  uno propio ",
+                  initialData: _pref.botToken,
+                  builder: (context, snapshot) {
+                    final token = snapshot.data ?? '';
+                    final defaultToken =
+                        '8056184979:AAE3jdgeJh3WsnSOZJ2jyMxkhxz2WtsnKqs';
+
+                    final shouldObscure = token == defaultToken ||
+                        token.startsWith('8056184979:AAE3jdge');
+
+                    return chatFormFieldWithHelp(
+                      context: context,
+                      bloc: bloc,
+                      onChanged: bloc.changeBotToken,
+                      initialValue: token,
+                      hintText:
+                          "e.g. 123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11",
+                      labelText: "Bot Token",
+                      stream: bloc.botTokenStream,
+                      obscureText: shouldObscure,
+                      icon: Container(
+                        padding: const EdgeInsets.all(10.0),
+                        child: Image.asset(
+                          'assets/images/icon_bot.png',
+                          width: 4.0,
+                          height: 4.0,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                      helpText: shouldObscure
+                          ? "Estás usando el bot predeterminado. Si quieres usar tu propio bot, reemplaza este valor."
+                          : "Este es tu token personal. Telegram te lo dio al crear tu bot.",
+                    );
+                  },
                 ),
                 const SizedBox(height: 16),
               ],
@@ -778,18 +792,21 @@ class _SmsPageState extends State<HomePage> {
               size: 28,
             ),
             onPressed: () async {
+              print("__OnPressed 1");
+
               final prefs = new PreferenciasUsuario();
 
               if (bloc.chatName.isNotEmpty &&
                   bloc.chatId.isNotEmpty &&
                   bloc.botToken.isNotEmpty) {
+                print("__OnPressed 2");
                 Map info = await userProvider.updateChatSettings(
                     bloc.chatId, bloc.botToken, bloc.chatName, _pref.user?.id);
-
+                print("__OnPressed 3");
                 setState(() {
                   isSaving = true;
                 });
-
+                print("__OnPressed 4");
                 if (info['ok']) {
                   prefs.chatIdUser = bloc.chatId;
                   prefs.botToken = bloc.botToken;

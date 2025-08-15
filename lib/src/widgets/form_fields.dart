@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:dissau_automatic/src/bloc/login_bloc.dart';
 
 Widget chatFormField(
-    LoginBloc bloc,
-    dynamic Function(String) onChanged,
-    String initialValue,
-    String hintText,
-    String labelText,
-    Stream<String>? stream,
-    Widget? icon) {
+  LoginBloc bloc,
+  dynamic Function(String) onChanged,
+  String initialValue,
+  String hintText,
+  String labelText,
+  Stream<String>? stream,
+  Widget? icon, {
+  bool obscureText = false, // <-- AÑADIDO
+}) {
   return StreamBuilder(
       stream: stream,
       builder: (BuildContext context, AsyncSnapshot snapshot) {
@@ -21,6 +23,7 @@ Widget chatFormField(
                 color: Colors.white, fontFamily: 'Poppins', fontSize: 14),
             keyboardType: TextInputType.name,
             initialValue: initialValue,
+            obscureText: obscureText, // <-- AÑADIDO AQUÍ
             decoration: InputDecoration(
               contentPadding:
                   const EdgeInsets.symmetric(vertical: 8.0, horizontal: 12.0),

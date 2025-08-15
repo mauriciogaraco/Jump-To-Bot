@@ -14,6 +14,7 @@ Widget chatFormFieldWithHelp({
   required Stream<String> stream,
   required Widget icon,
   required String helpText,
+  bool obscureText = false, // <-- AÑADIDO
 }) {
   return Row(
     children: [
@@ -27,6 +28,7 @@ Widget chatFormFieldWithHelp({
           labelText,
           stream,
           icon,
+          obscureText: obscureText, // <-- PASADO AQUÍ
         ),
       ),
 

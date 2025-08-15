@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 String URl_Server = "https://app.jump2bot.com/";
-//String URl_Server = "https://jumb2bot-backend.onrender.com/";
+//String URl_Server = "https://localhost:3000/";
 
 /*String Stripe_Public_key =
     "pk_test_51P4caFDrtegwEnl3baIqBDl1Id2beUGIBBUQOK2UfhThO0buETVWO3RDt5WZgc00Vk4qQa7HgFIENycYkCWuw4Jq00sw8wPXAX";*/
